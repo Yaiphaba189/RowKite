@@ -1,0 +1,831 @@
+{
+  "schema_version": 2,
+  "tables": [
+    {
+      "page": 1,
+      "number": 1,
+      "nrows": 12,
+      "ncols": 5,
+      "cells": [
+        {
+          "row": 0,
+          "col": 0,
+          "rowspan": 2,
+          "colspan": 1,
+          "text": "Category",
+          "bbox": [
+            38.0,
+            138.0,
+            151.0,
+            202.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "rowspan": 2,
+          "colspan": 1,
+          "text": "Item",
+          "bbox": [
+            151.0,
+            138.0,
+            303.0,
+            202.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 0,
+          "col": 2,
+          "rowspan": 1,
+          "colspan": 2,
+          "text": "Movement",
+          "bbox": [
+            303.0,
+            138.0,
+            486.0,
+            170.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 0,
+          "col": 4,
+          "rowspan": 2,
+          "colspan": 1,
+          "text": "In stock",
+          "bbox": [
+            486.0,
+            138.0,
+            590.0,
+            202.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Received",
+          "bbox": [
+            303.0,
+            170.0,
+            387.0,
+            202.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 1,
+          "col": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Shipped",
+          "bbox": [
+            387.0,
+            170.0,
+            486.0,
+            202.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 2,
+          "col": 0,
+          "rowspan": 2,
+          "colspan": 1,
+          "text": "Stationery",
+          "bbox": [
+            38.0,
+            202.0,
+            151.0,
+            266.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 2,
+          "col": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Field notebook",
+          "bbox": [
+            151.0,
+            202.0,
+            303.0,
+            234.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 2,
+          "col": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "120",
+          "bbox": [
+            303.0,
+            202.0,
+            387.0,
+            234.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 2,
+          "col": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "43",
+          "bbox": [
+            387.0,
+            202.0,
+            486.0,
+            234.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 2,
+          "col": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "77",
+          "bbox": [
+            486.0,
+            202.0,
+            590.0,
+            234.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 3,
+          "col": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Graph pad",
+          "bbox": [
+            151.0,
+            234.0,
+            303.0,
+            266.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 3,
+          "col": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "80",
+          "bbox": [
+            303.0,
+            234.0,
+            387.0,
+            266.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 3,
+          "col": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "12",
+          "bbox": [
+            387.0,
+            234.0,
+            486.0,
+            266.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 3,
+          "col": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "68",
+          "bbox": [
+            486.0,
+            234.0,
+            590.0,
+            266.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 4,
+          "col": 0,
+          "rowspan": 2,
+          "colspan": 1,
+          "text": "Textiles",
+          "bbox": [
+            38.0,
+            266.0,
+            151.0,
+            330.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 4,
+          "col": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Canvas tote",
+          "bbox": [
+            151.0,
+            266.0,
+            303.0,
+            298.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 4,
+          "col": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "95",
+          "bbox": [
+            303.0,
+            266.0,
+            387.0,
+            298.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 4,
+          "col": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "25",
+          "bbox": [
+            387.0,
+            266.0,
+            486.0,
+            298.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 4,
+          "col": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "70",
+          "bbox": [
+            486.0,
+            266.0,
+            590.0,
+            298.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 5,
+          "col": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Cotton pouch",
+          "bbox": [
+            151.0,
+            298.0,
+            303.0,
+            330.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 5,
+          "col": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "64",
+          "bbox": [
+            303.0,
+            298.0,
+            387.0,
+            330.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 5,
+          "col": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "18",
+          "bbox": [
+            387.0,
+            298.0,
+            486.0,
+            330.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 5,
+          "col": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "46",
+          "bbox": [
+            486.0,
+            298.0,
+            590.0,
+            330.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 6,
+          "col": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Packaging",
+          "bbox": [
+            38.0,
+            330.0,
+            151.0,
+            362.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 6,
+          "col": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Kraft mailer",
+          "bbox": [
+            151.0,
+            330.0,
+            303.0,
+            362.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 6,
+          "col": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "250",
+          "bbox": [
+            303.0,
+            330.0,
+            387.0,
+            362.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 6,
+          "col": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "",
+          "bbox": [
+            387.0,
+            330.0,
+            486.0,
+            362.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 6,
+          "col": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "250",
+          "bbox": [
+            486.0,
+            330.0,
+            590.0,
+            362.0
+          ],
+          "page": 1,
+          "source_table": 1
+        },
+        {
+          "row": 7,
+          "col": 0,
+          "rowspan": 2,
+          "colspan": 1,
+          "text": "Home",
+          "bbox": [
+            42.0,
+            205.0,
+            155.0,
+            269.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 7,
+          "col": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Stoneware mug",
+          "bbox": [
+            155.0,
+            205.0,
+            307.0,
+            237.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 7,
+          "col": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "92",
+          "bbox": [
+            307.0,
+            205.0,
+            391.0,
+            237.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 7,
+          "col": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "27",
+          "bbox": [
+            391.0,
+            205.0,
+            490.0,
+            237.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 7,
+          "col": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "65",
+          "bbox": [
+            490.0,
+            205.0,
+            594.0,
+            237.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 8,
+          "col": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Linen cloth",
+          "bbox": [
+            155.0,
+            237.0,
+            307.0,
+            269.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 8,
+          "col": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "48",
+          "bbox": [
+            307.0,
+            237.0,
+            391.0,
+            269.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 8,
+          "col": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "16",
+          "bbox": [
+            391.0,
+            237.0,
+            490.0,
+            269.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 8,
+          "col": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "32",
+          "bbox": [
+            490.0,
+            237.0,
+            594.0,
+            269.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 9,
+          "col": 0,
+          "rowspan": 2,
+          "colspan": 1,
+          "text": "Outdoor",
+          "bbox": [
+            42.0,
+            269.0,
+            155.0,
+            333.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 9,
+          "col": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Camp stool",
+          "bbox": [
+            155.0,
+            269.0,
+            307.0,
+            301.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 9,
+          "col": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "36",
+          "bbox": [
+            307.0,
+            269.0,
+            391.0,
+            301.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 9,
+          "col": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "8",
+          "bbox": [
+            391.0,
+            269.0,
+            490.0,
+            301.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 9,
+          "col": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "28",
+          "bbox": [
+            490.0,
+            269.0,
+            594.0,
+            301.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 10,
+          "col": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Trail flask",
+          "bbox": [
+            155.0,
+            301.0,
+            307.0,
+            333.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 10,
+          "col": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "150",
+          "bbox": [
+            307.0,
+            301.0,
+            391.0,
+            333.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 10,
+          "col": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "99",
+          "bbox": [
+            391.0,
+            301.0,
+            490.0,
+            333.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 10,
+          "col": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "51",
+          "bbox": [
+            490.0,
+            301.0,
+            594.0,
+            333.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 11,
+          "col": 0,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Lighting",
+          "bbox": [
+            42.0,
+            333.0,
+            155.0,
+            365.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 11,
+          "col": 1,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "Desk lamp",
+          "bbox": [
+            155.0,
+            333.0,
+            307.0,
+            365.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 11,
+          "col": 2,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "50",
+          "bbox": [
+            307.0,
+            333.0,
+            391.0,
+            365.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 11,
+          "col": 3,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "17",
+          "bbox": [
+            391.0,
+            333.0,
+            490.0,
+            365.0
+          ],
+          "page": 2,
+          "source_table": 1
+        },
+        {
+          "row": 11,
+          "col": 4,
+          "rowspan": 1,
+          "colspan": 1,
+          "text": "33",
+          "bbox": [
+            490.0,
+            333.0,
+            594.0,
+            365.0
+          ],
+          "page": 2,
+          "source_table": 1
+        }
+      ],
+      "sources": [
+        {
+          "page": 1,
+          "number": 1,
+          "bbox": [
+            38.0,
+            138.0,
+            590.0,
+            362.0
+          ],
+          "strategy": "lines",
+          "header_removed": 0
+        },
+        {
+          "page": 2,
+          "number": 1,
+          "bbox": [
+            42.0,
+            141.0,
+            594.0,
+            365.0
+          ],
+          "strategy": "lines",
+          "header_removed": 2
+        }
+      ],
+      "bbox": [
+        38.0,
+        138.0,
+        590.0,
+        362.0
+      ],
+      "audit": {
+        "merged": 8,
+        "blank": 1,
+        "gaps": 0,
+        "warnings": []
+      }
+    }
+  ]
+}

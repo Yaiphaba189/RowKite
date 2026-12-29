@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rowkite"
+version = "0.2.0"
+description = "Trace PDF tables back to the page, preserve spans and review extraction offline."
+requires-python = ">=3.10"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Yaiphaba189" }]
+keywords = ["pdf", "table-extraction", "provenance", "pdfplumber", "excel"]
+dependencies = ["pdfplumber>=0.11.7,<0.12"]
+
+[project.optional-dependencies]
+excel = ["xlsxwriter>=3.2,<4"]
+examples = ["reportlab>=4,<5"]
+
+[project.scripts]
+rowkite = "rowkite.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+rowkite = ["*.pdf", "review.html", "py.typed"]

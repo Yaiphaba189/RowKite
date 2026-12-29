@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'">
+<title>RowKite • Table review</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#132e31;--muted:#536a6c;--green:#006f57;--border:#d4dfdc}
+body{margin:0;background:#f4f6f4;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header,.bar,.brand,.stats,.actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,.bar{justify-content:space-between}
+header{padding:18px 4%;background:#102e32;color:white}
+.brand{font-size:23px;font-weight:720;letter-spacing:-.9px;gap:9px}
+.brand span{letter-spacing:0;font-size:13px;font-weight:400;color:#c1d5d0;border-left:1px solid #50696c;padding-left:15px;margin-left:6px}
+button,select,textarea{font:inherit;color:inherit;background:white;border:1px solid var(--border);border-radius:7px;padding:9px 14px}
+button,select{cursor:pointer;font-size:14px;font-weight:550}
+button:disabled{opacity:.48;cursor:default}
+button:hover:not(:disabled){filter:brightness(.94)}
+header button{background:#203e42;border-color:#466064}
+button.primary{color:#122f32;background:#a4efcc;border-color:#a4efcc}
+main{width:92%;max-width:1580px;margin:32px auto}
+h1{font-size:28px;letter-spacing:-1px;margin:0}
+h2{font-size:16px;margin:0;letter-spacing:-.3px}
+p{margin:5px 0 0;color:var(--muted);font-size:14px}
+.stats{margin:20px 0 24px;gap:10px 24px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stats b{color:var(--ink);margin-right:5px}
+.panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+section{background:white;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+section>.bar{padding:15px 18px;border-bottom:1px solid var(--border);min-height:64px}
+small,code{font:12px ui-monospace,monospace;color:var(--muted)}
+.scroll{overflow:auto;max-height:65vh}
+table{border-spacing:0;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:12px;border:solid #e0e7e4;border-width:0 1px 1px 0;white-space:pre;text-align:left}
+th{text-align:center;background:#f5f8f6;color:#607571;font-size:11px;font-weight:550;position:sticky;top:0;z-index:1}
+td{cursor:pointer;min-width:68px}
+td.merge{background:#e5f7ed;font-weight:600}
+td.gap{background:repeating-linear-gradient(-45deg,#e7ebec 0 2px,#f8f9fa 2px 7px);cursor:default}
+td.edited{color:#87480b;background:#fff1d9}
+td:hover,td:focus,td.active{outline:2px solid var(--green);outline-offset:-2px;background:#bff1dc}
+#paper{background:#e6ecea;padding:18px;min-height:180px;overflow:auto;max-height:65vh}
+#crop{position:relative;box-shadow:0 3px 12px #172b3020}
+img{width:100%;display:block}
+#overlay{position:absolute;pointer-events:none;border:2px solid #037654;background:#21d89440;box-shadow:0 0 0 1px white}
+#caption{padding:13px 18px;font-size:13px;color:var(--muted)}
+#editor{margin-top:18px;padding:18px 20px;display:grid;grid-template-columns:minmax(190px,1fr) 2fr auto;gap:18px;align-items:center}
+textarea{resize:vertical;width:100%;min-height:52px}
+#editor .actions{gap:7px}
+#save{color:white;background:var(--green)}
+#note{font-size:13px;margin:14px 0;min-height:19px}
+#issues{color:#8a4807}
+[hidden]{display:none!important}
+@media(max-width:1000px){.panes,#editor{grid-template-columns:1fr}#paper,.scroll{max-height:45vh}main{margin-top:18px}header{gap:12px}.actions{gap:6px}}
+</style></head><body>
+<header>
+<div class="brand"><svg viewBox="0 0 38 44" width="30" height="36" aria-hidden="true"><path fill="#a4efcc" d="M2 14 19 1l17 13-17 23Z"/><path fill="#36be9a" d="M19 1v36l17-23Z"/><path d="M2 14h34M19 1v36M10 24h18" stroke="#102e32" stroke-width="2"/><path d="M19 37q1 6-11 5" fill="none" stroke="#a4efcc" stroke-width="2"/></svg>RowKite<span>Table review</span></div>
+<div class="actions"><button id="csv">Table CSV ↓</button><button class="primary" id="json">Save reviewed JSON ↓</button></div>
+</header>
+<main>
+<div class="bar"><div><h1 id="title"></h1><p id="sub"></p></div><select id="choose" aria-label="Table"></select></div>
+<div id="stats" class="stats"></div>
+<div class="panes">
+<section><div class="bar"><h2>Extracted grid</h2><small>Green = merged · stripes = gap</small></div>
+<div class="scroll"><table id="grid" aria-label="Extracted cells"></table></div></section>
+<section><div class="bar"><h2>PDF source</h2><small id="page"></small></div>
+<div id="paper"><div id="crop"><img id="scan" alt="Source table in the PDF"><div id="overlay"></div></div><p id="empty" hidden>Source images are off. The cell coordinates are available below.</p></div>
+<div id="caption"></div></section>
+</div>
+<section id="editor">
+<div><h2 id="location"></h2><p id="span"></p></div>
+<textarea id="value" aria-label="Selected cell text" rows="2" spellcheck="false"></textarea>
+<div class="actions"><button id="reset">Restore</button><button id="save">Apply edit</button></div>
+</section>
+<p id="note" role="status"></p><p id="issues"></p>
+<p>Edits stay in this tab until you download them. CSV keeps merged values only at their starting positions. JSON includes every table and the original text of edited cells.</p>
+</main>
+<script type="application/json" id="data">__ROWKITE_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const {tables,images}=JSON.parse($("data").textContent);
+let t,active,node,currentImage,dirty=false;
+const pos=(r,c)=>r+"/"+c;
+const label=c=>"R"+(c.row+1)+"C"+(c.col+1);
+const el=(tag,txt)=>{const n=document.createElement(tag);n.textContent=txt;return n};
+function apply(){
+  if(!active||$("value").value===active.text)return;
+  if(!("original_text" in active))active.original_text=active.text;
+  active.text=$("value").value;
+  if(active.text===active.original_text)delete active.original_text;
+  node.textContent=active.text;
+  node.classList.toggle("edited","original_text" in active);
+  dirty=true;statusLine();
+}
+function statusLine(){
+  const count=tables.reduce((n,v)=>n+v.cells.filter(c=>"original_text" in c).length,0);
+  $("note").textContent=count?count+" edited cell(s) across all tables. Amber marks corrections.":"Select a cell to trace it to the PDF. Use Ctrl or ⌘ + Enter to apply an edit.";
+  $("reset").disabled=!active||!("original_text" in active);
+  const audit=t.audit;
+  audit.blank=t.cells.filter(c=>!c.text.trim()).length;
+  audit.warnings=audit.warnings.filter(w=>!["no_selectable_text","check_text_encoding"].includes(w));
+  if(audit.blank===t.cells.length)audit.warnings.push("no_selectable_text");
+  if(t.cells.some(c=>c.text.includes("�")||c.text.includes("(cid:")))audit.warnings.push("check_text_encoding");
+  $("issues").textContent=audit.warnings.length?"Review suggested · "+audit.warnings.join(" · ").replaceAll("_"," "):"";
+  $("stats").replaceChildren();
+  for(const [val,txt] of [[t.nrows,"rows"],[t.ncols,"columns"],[audit.merged,"merged"],[audit.blank,"blank"],[audit.gaps,"gaps"]]){
+    const m=el("span",txt);m.prepend(el("b",val));$("stats").append(m)
+  }
+}
+function select(cell,td){
+  apply();node?.classList.remove("active");active=cell;node=td;td.classList.add("active");
+  $("location").textContent=label(cell)+"  ·  Page "+cell.page;
+  $("span").textContent=cell.rowspan+" row(s) × "+cell.colspan+" column(s)";
+  $("value").value=cell.text;$("reset").disabled=!("original_text" in cell);
+  const key=cell.page+"/"+cell.source_table;
+  const src=t.sources.find(s=>s.page===cell.page&&s.number===cell.source_table);
+  $("page").textContent="Page "+cell.page+" / Table "+cell.source_table;
+  $("caption").textContent="Bounds in points · "+cell.bbox.map(n=>n.toFixed(1)).join(", ");
+  $("crop").hidden=!images[key];$("empty").hidden=!!images[key];
+  if(!images[key]||!src)return;
+  const [x,y,r,b]=src.bbox,[x0,y0,x1,y1]=cell.bbox;
+  Object.assign($("overlay").style,{left:100*(x0-x)/(r-x)+"%",top:100*(y0-y)/(b-y)+"%",width:100*(x1-x0)/(r-x)+"%",height:100*(y1-y0)/(b-y)+"%"});
+  const reveal=()=>{$("paper").scrollTop=$("overlay").offsetTop-$("paper").clientHeight/2};
+  if(currentImage!==key){currentImage=key;$("scan").onload=reveal;$("scan").src="data:image/png;base64,"+images[key]}
+  else reveal()
+}
+function show(i){
+  apply();active=null;t=tables[i];
+  $("title").textContent="Table "+(i+1);
+  $("sub").textContent=t.sources.map(s=>"Page "+s.page+" · "+s.strategy+(s.header_removed?" (continued)":"")).join("   /   ");
+  $("grid").replaceChildren();
+  const heads=el("tr","");heads.append(el("th",""));
+  for(let c=0;c<t.ncols;c++)heads.append(el("th",c+1));
+  $("grid").append(heads);
+  const anchors=new Map(t.cells.map(c=>[pos(c.row,c.col),c]));
+  const skip=new Uint8Array(t.nrows*t.ncols);
+  let first;
+  for(let r=0;r<t.nrows;r++){
+    const tr=el("tr","");tr.append(el("th",r+1));
+    for(let c=0;c<t.ncols;c++){
+      if(skip[r*t.ncols+c])continue;
+      const a=anchors.get(pos(r,c)),td=el("td",a?.text??"");tr.append(td);
+      if(!a){td.className="gap";td.title="No detected rectangle";continue}
+      for(let v=r;v<r+a.rowspan;v++)skip.fill(1,v*t.ncols+c,v*t.ncols+c+a.colspan);
+      td.rowSpan=a.rowspan;td.colSpan=a.colspan;
+      td.tabIndex=0;td.title=label(a)+" · Page "+a.page;
+      td.classList.toggle("merge",a.rowspan*a.colspan>1);
+      td.classList.toggle("edited","original_text" in a);
+      td.onfocus=td.onclick=()=>{if(node!==td)select(a,td)};
+      td.onkeydown=e=>{if(e.key==="Enter")$("value").focus()};
+      if(!first)first=[a,td];
+    }
+    $("grid").append(tr)
+  }
+  if(first)select(...first);statusLine()
+}
+function download(name,body,type){
+  const a=document.createElement("a"),url=URL.createObjectURL(new Blob([body],{type}));
+  a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+$("json").onclick=()=>{apply();download("reviewed.json",JSON.stringify({schema_version:2,tables},null,2),"application/json");dirty=false};
+$("csv").onclick=()=>{
+  apply();const rows=Array.from({length:t.nrows},()=>Array(t.ncols).fill(""));
+  for(const c of t.cells)rows[c.row][c.col]=c.text;
+  const quote=s=>'"'+s.replaceAll('"','""')+'"';
+  download("table-"+(tables.indexOf(t)+1)+".csv",rows.map(row=>row.map(quote).join(",")).join("\r\n")+"\r\n","text/csv;charset=utf-8")
+};
+$("save").onclick=apply;
+$("reset").onclick=()=>{$("value").value=active.original_text??active.text;apply()};
+$("value").onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter")apply()};
+tables.forEach((v,i)=>$("choose").add(new Option("Table "+(i+1)+" · Page "+v.page,i)));
+$("choose").hidden=tables.length<2;$("choose").onchange=()=>show($("choose").selectedIndex);
+window.addEventListener("beforeunload",e=>{if(dirty||active&&$("value").value!==active.text){e.preventDefault();e.returnValue=true}});
+show(0)
+</script></body></html>

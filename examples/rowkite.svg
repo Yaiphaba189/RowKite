@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="232" viewBox="0 0 1000 232" role="img" aria-label="RowKite. Trace a table cell back to its PDF.">
+<rect fill="#102e32" width="1000" height="232" rx="18"/>
+<g font-family="Helvetica,Arial,sans-serif">
+<path d="M42 75 82 45 122 75 82 131Z" fill="#a4efcc"/><path d="M82 45 122 75 82 131Z" fill="#35be99"/>
+<path d="M42 75H122M82 45V131M61 101H103" stroke="#102e32" stroke-width="3"/>
+<path d="M82 131C101 162 42 146 56 176" stroke="#a4efcc" stroke-width="3" fill="none"/>
+<text x="152" y="112" font-size="62" font-weight="700" fill="white" letter-spacing="-2">RowKite</text>
+<text x="155" y="153" font-size="20" fill="#bfe7dd">Trace a table cell back to its PDF.</text>
+<g transform="translate(564 40)"><rect width="158" height="150" rx="7" fill="#f3f5ed"/>
+<path d="M20 21H90M20 34H107" stroke="#79958d" stroke-width="5"/>
+<rect x="16" y="54" width="126" height="73" fill="#fff" stroke="#9bb5ac"/>
+<path d="M16 78H142M16 103H142M87 54V127" stroke="#9bb5ac" fill="none"/>
+<rect x="87" y="78" width="55" height="25" fill="#b3f6d8" stroke="#00775a" stroke-width="2"/>
+<text x="114" y="96" font-size="15" fill="#103b31" text-anchor="middle">77</text>
+<path d="M143 91H210V77H245" stroke="#a4efcc" stroke-dasharray="4 4" stroke-width="2" fill="none"/>
+<circle cx="245" cy="77" r="4" fill="#a4efcc"/>
+<g font-family="monospace" font-size="15" fill="#a4efcc"><text x="264" y="62">Page 1</text><text x="264" y="84" fill="white">R3 · C5</text><text x="264" y="106">In stock</text></g></g></g></svg>
