@@ -79,14 +79,16 @@ textarea{resize:vertical;width:100%;min-height:52px}
 const $=id=>document.getElementById(id);
 const {tables,images}=JSON.parse($("data").textContent);
 let t,active,node,currentImage,dirty=false;
+// Text areas normalize line endings, so compare values in the same form.
+const norm=s=>s.replace(/\r\n?/g,"\n");
 const pos=(r,c)=>r+"/"+c;
 const label=c=>"R"+(c.row+1)+"C"+(c.col+1);
 const el=(tag,txt)=>{const n=document.createElement(tag);n.textContent=txt;return n};
 function apply(){
-  if(!active||$("value").value===active.text)return;
+  if(!active||$("value").value===norm(active.text))return;
   if(!("original_text" in active))active.original_text=active.text;
   active.text=$("value").value;
-  if(active.text===active.original_text)delete active.original_text;
+  if(active.text===norm(active.original_text)){active.text=active.original_text;delete active.original_text}
   node.textContent=active.text;
   node.classList.toggle("edited","original_text" in active);
   dirty=true;statusLine();
@@ -169,6 +171,6 @@ $("reset").onclick=()=>{$("value").value=active.original_text??active.text;apply
 $("value").onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter")apply()};
 tables.forEach((v,i)=>$("choose").add(new Option("Table "+(i+1)+" · Page "+v.page,i)));
 $("choose").hidden=tables.length<2;$("choose").onchange=()=>show($("choose").selectedIndex);
-window.addEventListener("beforeunload",e=>{if(dirty||active&&$("value").value!==active.text){e.preventDefault();e.returnValue=true}});
+window.addEventListener("beforeunload",e=>{if(dirty||active&&$("value").value!==norm(active.text)){e.preventDefault();e.returnValue=true}});
 show(0)
 </script></body></html>

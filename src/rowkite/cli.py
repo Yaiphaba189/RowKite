@@ -6,9 +6,12 @@ from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import stat
 import sys
 from tempfile import NamedTemporaryFile
 from math import isfinite
+
+from pdfminer.pdfdocument import PDFPasswordIncorrect
 
 from . import (
     __version__,
@@ -67,7 +70,7 @@ def parser():
         "--reviewed",
         type=Path,
         metavar="FILE",
-        help="open RowKite JSON instead of a PDF",
+        help="open RowKite JSON or JSON Lines instead of a PDF",
     )
     cmd.add_argument("-o", "--output", type=Path, help="filename, otherwise stdout")
     cmd.add_argument(
@@ -90,6 +93,11 @@ def parser():
         "--password-prompt",
         action="store_true",
         help="read a PDF password interactively",
+    )
+    g.add_argument(
+        "--skip-errors",
+        action="store_true",
+        help="report tables with invalid geometry on stderr and continue",
     )
     g = cmd.add_argument_group("selection and validation")
     g.add_argument("--table", type=int, help="one-based table in the selected document")
@@ -131,10 +139,20 @@ def destination(path, force):
         return
     if path.exists() and not force:
         raise FileExistsError(f"{path} exists. Choose another file or pass --force.")
+    if not path.parent.is_dir():
+        raise FileNotFoundError(f"Folder {path.parent} does not exist.")
+    # Temporary files are private. Give exports the usual permissions instead.
+    if path.exists():
+        mode = stat.S_IMODE(path.stat().st_mode)
+    else:
+        mask = os.umask(0)
+        os.umask(mask)
+        mode = 0o666 & ~mask
     out = NamedTemporaryFile(dir=path.parent, delete=False)
     try:
         with out:
             yield out
+        os.chmod(out.name, mode)
         if force:
             os.replace(out.name, path)
         else:
@@ -158,12 +176,44 @@ def summary(t):
     return line
 
 
+def reviewed_tables(path):
+    text = path.read_text(encoding="utf-8-sig")
+    try:
+        records = [json.loads(text)]
+    except json.JSONDecodeError as error:
+        # Split on newlines only. Cell text may contain other Unicode separators.
+        try:
+            records = [json.loads(x) for x in text.split("\n") if x.strip()]
+        except json.JSONDecodeError:
+            records = []
+        if not records:
+            raise ValueError(f"{path} is not valid JSON: {error}") from error
+    items = []
+    for record in records:
+        if not isinstance(record, dict) or record.get("schema_version") != 2:
+            raise ValueError("Expected a RowKite schema 2 JSON document.")
+        found = [record["table"]] if "table" in record else record.get("tables")
+        if not isinstance(found, list):
+            raise ValueError("RowKite data has no tables list.")
+        items.extend(found)
+    return map(from_dict, items)
+
+
+def report_skipped(page, number, exc):
+    print(f"Skipped page {page}, table {number}: {exc}", file=sys.stderr)
+
+
+def password_error(exc):
+    """pdfplumber wraps the password error, so look inside it."""
+    return any(
+        isinstance(e, PDFPasswordIncorrect)
+        for e in (exc, exc.__cause__, exc.__context__, *exc.args)
+    )
+
+
 def selected_tables(args, source, password):
     if args.reviewed:
-        obj = json.loads(source.read_text(encoding="utf-8"))
-        if obj.get("schema_version") != 2:
-            raise ValueError("Expected a RowKite schema 2 JSON document.")
-        tables = map(from_dict, obj["tables"])
+        tables = reviewed_tables(source)
     else:
         settings = (
             json.loads(args.settings.read_text(encoding="utf-8"))
@@ -181,6 +231,7 @@ def selected_tables(args, source, password):
             dedupe=args.dedupe,
             tolerance=args.tolerance,
             password=password,
+            on_error=report_skipped if args.skip_errors else None,
         )
     if args.join:
         fragments = list(tables)
@@ -258,6 +309,8 @@ def main(argv: list[str] | None = None) -> int:
         cmd.error("--no-images needs HTML. --source-index needs Excel.")
     if args.table and args.join:
         cmd.error("Choose either --table or --join.")
+    if args.skip_errors and (args.join or args.strict):
+        cmd.error("--skip-errors cannot be combined with --join or --strict.")
     if args.header_rows is not None and not args.join:
         cmd.error("--header-rows requires --join.")
     if any(
@@ -276,6 +329,7 @@ def main(argv: list[str] | None = None) -> int:
             args.tolerance,
             args.settings,
             args.password_prompt,
+            args.skip_errors,
         )
     ):
         cmd.error("PDF detection options do not apply to --reviewed.")
@@ -308,5 +362,12 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:
         if args.debug:
             raise
-        print(f"rowkite: {exc or type(exc).__name__}", file=sys.stderr)
+        message = str(exc) or type(exc).__name__
+        if password_error(exc):
+            message = (
+                "Incorrect PDF password."
+                if args.password_prompt
+                else "This PDF needs a password. Use --password-prompt."
+            )
+        print(f"rowkite: {message}", file=sys.stderr)
         return 2

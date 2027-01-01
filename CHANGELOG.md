@@ -1,5 +1,15 @@
 # Changes
 
+## 0.2.1
+
+- Give exported files the usual permissions. They were readable only by their owner.
+- Let `--strategy auto` try the next strategy when one produces overlapping cells.
+- Add `--skip-errors` and the `on_error` argument of `iter_tables` to continue past tables with invalid geometry.
+- Reopen JSON Lines exports with `--reviewed`.
+- Stop the review page from marking cells with Windows line endings as edited when they are only selected.
+- Explain invalid reviewed files, PDF password errors and missing output folders.
+- Add a test suite.
+
 ## 0.2.0
 
 - Add a self-contained review page with PDF evidence, keyboard selection, text corrections and export of the original values.

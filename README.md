@@ -1,21 +1,21 @@
-![RowKite. Trace a table cell back to its PDF.](examples/rowkite.svg)
+![RowKite. Trace a table cell back to its PDF.](https://raw.githubusercontent.com/Yaiphaba189/RowKite/main/examples/rowkite.svg)
 
 # RowKite
 
 **Extract PDF tables, inspect the evidence, and keep a record of corrections.** RowKite is a local Python library and CLI for selectable-text PDFs. It uses [pdfplumber](https://github.com/jsvine/pdfplumber) for detection. Every cell carries its source page, table number, bounding box, row span and column span.
 
-[Sample PDF](src/rowkite/demo.pdf) · [Sample JSON](examples/sample.json) · [Downloadable HTML review](examples/review.html) · [Python example](examples/inspect_spans.py) · [Contributing](CONTRIBUTING.md)
+[Sample PDF](https://github.com/Yaiphaba189/RowKite/blob/main/src/rowkite/demo.pdf) · [Sample JSON](https://github.com/Yaiphaba189/RowKite/blob/main/examples/sample.json) · [Downloadable HTML review](https://github.com/Yaiphaba189/RowKite/blob/main/examples/review.html) · [Python example](https://github.com/Yaiphaba189/RowKite/blob/main/examples/inspect_spans.py) · [Contributing](https://github.com/Yaiphaba189/RowKite/blob/main/CONTRIBUTING.md)
 
 ## Try it in a minute
 
-Use Python 3.10+ in a virtual environment. From this checkout, run
+Use Python 3.10+ in a virtual environment. Run
 
 ```sh
-python -m pip install ".[excel]"
+python -m pip install "rowkite[excel]"
 rowkite --demo --join --header-rows 2 -o review.html
 ```
 
-With uv, run `uv run --extra excel rowkite --demo --join --header-rows 2 -o review.html` directly from the checkout.
+From a checkout, use `python -m pip install ".[excel]"` instead.
 
 Open the HTML file in a browser. Select **Stoneware mug** in the grid. The highlighted rectangle moves to page 2 even though the exported grid combines both pages. Green cells span multiple positions. A striped slot has no detected rectangle. The empty shipment for **Kraft mailer** is an actual blank.
 
@@ -51,9 +51,10 @@ rowkite report.pdf --table 1 -f md
 
 | Option | Behavior |
 | --- | --- |
-| `--strategy` | `lines` is the default. `lines_strict` ignores rectangles. `text` infers boundaries from words. `auto` tries these in order and keeps the first page result containing a grid with at least two rows, two columns and some text. If none qualifies, it returns the first nonempty detection. |
+| `--strategy` | `lines` is the default. `lines_strict` ignores rectangles. `text` infers boundaries from words. `auto` tries these in order and keeps the first page result without invalid geometry containing a grid with at least two rows, two columns and some text. If none qualifies, it returns the first nonempty detection. |
 | `--settings FILE` | Read a JSON object of [pdfplumber settings](https://github.com/jsvine/pdfplumber#table-extraction-settings). Explicit axis settings override the chosen strategy and cannot be combined with auto. |
 | `--tolerance 0.5` | Align edges after detection, in points. The default is zero. A tolerance that collapses a cell raises an error. |
+| `--skip-errors` | Report tables with overlapping or collapsed cells on stderr and export the rest. Skipped tables do not count toward `--table N`. |
 | `--password-prompt` | Ask for a PDF password without putting it on the command line. |
 | `--table N` | Select one table across all selected pages in document order, starting at 1. |
 | `--no-images` | Keep coordinates and editing in HTML while omitting the source pictures. |
@@ -108,10 +109,10 @@ print(list(table.rows(fill=True)))  # [['Movement', 'Movement'], ['Received', ''
 
 `--strict` rejects missing grid positions, single-row or single-column tables, tables with no selectable text, and common encoding artifacts. Blank cells alone are valid. These are diagnostics, not a measure of accuracy. A missing line can look like a legitimate merge. Auto mode chooses one detection strategy per page. Check mixed layouts visually or crop each region separately.
 
-Scans need OCR first. Overlaps, collapsed cells and grids above one million positions raise `GeometryError`. CSV and Markdown flatten spans and cannot distinguish all kinds of blanks. Markdown treats only the first row as the header. Excel stores values as literal strings, including leading zeros. CSV writes raw text that spreadsheet apps may interpret as formulas.
+Scans need OCR first. Overlaps, collapsed cells and grids above one million positions raise `GeometryError`. Use `--skip-errors` or `iter_tables(..., on_error=callback)` to continue with the other tables. CSV and Markdown flatten spans and cannot distinguish all kinds of blanks. Markdown treats only the first row as the header. Excel stores values as literal strings, including leading zeros. CSV writes raw text that spreadsheet apps may interpret as formulas.
 
 ## Project
 
-Created by [Yaiphaba189](https://github.com/Yaiphaba189) · [MIT license](LICENSE) · [Release notes](CHANGELOG.md)
+Created by [Yaiphaba189](https://github.com/Yaiphaba189) · [MIT license](https://github.com/Yaiphaba189/RowKite/blob/main/LICENSE) · [Release notes](https://github.com/Yaiphaba189/RowKite/blob/main/CHANGELOG.md)
 
 Inspired by the pdfplumber community’s discussions on [merged cells](https://github.com/jsvine/pdfplumber/issues/685) and [row and column spans](https://github.com/jsvine/pdfplumber/discussions/929). RowKite is an independent project.

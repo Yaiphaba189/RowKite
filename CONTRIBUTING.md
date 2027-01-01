@@ -3,7 +3,8 @@
 Please use a Python 3.10+ virtual environment and install from the checkout.
 
 ```sh
-python -m pip install -e ".[excel,examples]"
+python -m pip install -e ".[excel,examples,test]"
+python -m pytest
 rowkite --demo -f summary
 python examples/inspect_spans.py
 ```

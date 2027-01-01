@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rowkite"
-version = "0.2.0"
+version = "0.2.1"
 description = "Trace PDF tables back to the page, preserve spans and review extraction offline."
 requires-python = ">=3.10"
 readme = "README.md"
@@ -17,9 +17,18 @@ dependencies = ["pdfplumber>=0.11.7,<0.12"]
 [project.optional-dependencies]
 excel = ["xlsxwriter>=3.2,<4"]
 examples = ["reportlab>=4,<5"]
+test = ["pytest>=8", "reportlab>=4,<5", "xlsxwriter>=3.2,<4"]
+
+[project.urls]
+Homepage = "https://github.com/Yaiphaba189/RowKite"
+Issues = "https://github.com/Yaiphaba189/RowKite/issues"
+Changelog = "https://github.com/Yaiphaba189/RowKite/blob/main/CHANGELOG.md"
 
 [project.scripts]
 rowkite = "rowkite.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

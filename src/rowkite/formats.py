@@ -80,7 +80,7 @@ def to_xlsx(tables: Sequence[Table], *, include_sources: bool = False) -> bytes:
         from xlsxwriter.utility import xl_rowcol_to_cell
     except ImportError as exc:
         raise RuntimeError(
-            'Install the Excel extra with pip install ".[excel]"'
+            'Install the Excel extra with pip install "rowkite[excel]"'
         ) from exc
     if not tables:
         raise ValueError("No tables to export.")

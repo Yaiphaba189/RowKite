@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, BinaryIO, Iterable, Iterator
+from typing import Any, BinaryIO, Callable, Iterable, Iterator
 
 import pdfplumber
 from pdfplumber.table import Table as RawTable, TableSettings
@@ -50,8 +50,13 @@ def iter_tables(
     strategy: str = "lines",
     crop: Box | None = None,
     dedupe: bool = False,
+    on_error: Callable[[int, int, GeometryError], None] | None = None,
 ) -> Iterator[Table]:
-    """Read in document order. Page numbers start at 1. Crop is in PDF points."""
+    """Read in document order. Page numbers start at 1. Crop is in PDF points.
+
+    A table whose cells do not form a grid raises GeometryError. Pass on_error to
+    receive (page, table number, error) instead and continue with the other tables.
+    """
     selected = sorted(set(pages)) if pages is not None else None
     if selected is not None and (not selected or selected[0] < 1):
         raise ValueError("Select at least one page, starting at 1.")
@@ -82,30 +87,48 @@ def iter_tables(
                 if dedupe:
                     page = page.dedupe_chars()
                 fallback = []
+                failures = []
                 for options, label in configs:
                     found = page.find_tables(options)
                     if not found:
                         continue
                     if strategy != "auto":
                         for number, raw in enumerate(found, 1):
-                            yield from_pdfplumber(
-                                raw,
-                                number=number,
-                                tolerance=tolerance,
-                                text_settings=options.text_settings,
-                                strategy=label,
-                            )
+                            try:
+                                table = from_pdfplumber(
+                                    raw,
+                                    number=number,
+                                    tolerance=tolerance,
+                                    text_settings=options.text_settings,
+                                    strategy=label,
+                                )
+                            except GeometryError as exc:
+                                if on_error is None:
+                                    raise
+                                on_error(original.page_number, number, exc)
+                                continue
+                            yield table
                         break
-                    candidates = [
-                        from_pdfplumber(
-                            t,
-                            number=i,
-                            tolerance=tolerance,
-                            text_settings=options.text_settings,
-                            strategy=label,
-                        )
-                        for i, t in enumerate(found, 1)
-                    ]
+                    candidates = []
+                    rejected = []
+                    for number, raw in enumerate(found, 1):
+                        try:
+                            candidates.append(
+                                from_pdfplumber(
+                                    raw,
+                                    number=number,
+                                    tolerance=tolerance,
+                                    text_settings=options.text_settings,
+                                    strategy=label,
+                                )
+                            )
+                        except GeometryError as exc:
+                            rejected.append((number, exc))
+                    if rejected:
+                        # A partial page is only acceptable when the caller is told.
+                        failures = failures or rejected
+                        if on_error is None:
+                            continue
                     if not fallback:
                         fallback = candidates
                     if any(
@@ -113,9 +136,15 @@ def iter_tables(
                         and any(c.text.strip() for c in t.cells)
                         for t in candidates
                     ):
+                        for number, exc in rejected:
+                            on_error(original.page_number, number, exc)
                         yield from candidates
                         break
                 else:
+                    for number, exc in failures:
+                        if on_error is None:
+                            raise exc
+                        on_error(original.page_number, number, exc)
                     yield from fallback
             finally:
                 if page is not original:
