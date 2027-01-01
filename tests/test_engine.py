@@ -135,3 +135,35 @@ def test_text_crossing_a_border_is_split(tmp_path):
     c.save()
     table = next(iter_tables(path, strategy="rowkite"))
     assert list(table.rows()) == [["123", "456"], ["a", "b"]]
+
+
+def test_narrow_marks_keep_a_valid_span():
+    """An OCR speck on a column boundary once produced an empty span."""
+    found = words(ROWS, (10, 120, 220)) + [
+        Word(x, 90, x + 1, 100, "|") for x in (62, 82.5, 85, 100, 177, 180)
+    ]
+    for table in find_tables(page(found)):
+        assert all(c.colspan > 0 and c.rowspan > 0 for c in table.cells)
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_random_layouts_always_give_complete_grids(seed):
+    import random
+
+    pick = random.Random(seed)
+    spots = [pick.uniform(0, 400) for _ in range(6)]
+    found, h, v = [], [], []
+    for _ in range(pick.randint(5, 90)):
+        x = pick.choice(spots) + pick.uniform(-4, 4)
+        y = 14 * pick.randint(0, 25) + pick.uniform(-2, 2)
+        size = pick.choice([0.5, 6, 20, 60, 180])
+        found.append(Word(x, y, x + size, y + pick.choice([3, 9, 12]), pick.choice(["7", "ab", "1.5", "|"])))
+    for _ in range(pick.randint(0, 25)):
+        a, b = sorted(pick.uniform(0, 400) for _ in range(2))
+        h.append((pick.choice(spots), a, b + 1))
+        v.append((pick.choice(spots), a, b + 1))
+    for table in find_tables(page(found, h, v, shaded=spots[:3], ocr=seed % 2 == 0)):
+        assert all(owner is not None for row in table.grid() for owner in row)
+        assert all(0 <= c.confidence <= 1 for c in table.cells)
+        for c in table.cells:
+            assert c.bbox[0] < c.bbox[2] and c.bbox[1] < c.bbox[3]

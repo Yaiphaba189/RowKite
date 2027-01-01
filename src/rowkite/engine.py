@@ -613,8 +613,8 @@ def _borderless(region: list[Row], layout: Layout) -> Grid | None:
     for row in region:
         spans = []
         for chunk in row.chunks:
-            a = column(min(chunk.x0 + 0.3 * size, chunk.x1))
-            b = column(max(chunk.x1 - 0.3 * size, chunk.x0))
+            inset = min(0.3 * size, (chunk.x1 - chunk.x0) / 2)
+            a, b = column(chunk.x0 + inset), column(chunk.x1 - inset)
             if spans and a <= spans[-1][1]:
                 # Two chunks meet in one column, so read them as one value.
                 spans[-1] = (spans[-1][0], max(b, spans[-1][1]), spans[-1][2] + chunk.words)

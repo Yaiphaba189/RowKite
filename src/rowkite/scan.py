@@ -21,6 +21,7 @@ from .model import Table, bounds
 # (left, top, right, bottom) in pixels, text, confidence from 0 to 1.
 OcrWord = tuple[tuple[float, float, float, float], str, float]
 Reader = Callable[[Any], Iterable[OcrWord]]
+LINE_MARGIN = 20  # Faint rules are lighter than type.
 ENGINES = ("auto", "rapidocr", "tesseract")
 
 
@@ -205,13 +206,50 @@ def _segments(ink, length: int, thick: float) -> list[Rule]:
     return result
 
 
+def _solid(ink, size: int):
+    """Areas that are mostly ink, including the gaps left by light text."""
+    np = _numpy()
+    height, width = ink.shape
+    total = np.zeros((height + 1, width + 1), dtype=np.int32)
+    total[1:, 1:] = np.cumsum(np.cumsum(ink, axis=0, dtype=np.int32), axis=1)
+    half = size // 2
+    top = np.clip(np.arange(height) - half, 0, height)
+    bottom = np.clip(np.arange(height) + half + 1, 0, height)
+    left = np.clip(np.arange(width) - half, 0, width)
+    right = np.clip(np.arange(width) + half + 1, 0, width)
+    count = (
+        total[np.ix_(bottom, right)]
+        - total[np.ix_(top, right)]
+        - total[np.ix_(bottom, left)]
+        + total[np.ix_(top, left)]
+    )
+    area = (bottom - top)[:, None] * (right - left)[None, :]
+    return count > 0.6 * area
+
+
 def find_rules(gray, scale: float) -> tuple[list[Rule], list[Rule]]:
     """Ruling lines in pixels. Scale is pixels per point."""
-    ink = gray < min(threshold(gray) + 20, 235)
+    ink = gray < min(threshold(gray) + LINE_MARGIN, 235)
+    # Light text on a dark bar would otherwise look like many short edges.
+    ink = ink | _solid(ink, max(3, int(7 * scale)))
     thick = 5 * scale
     horizontal = _segments(ink, int(24 * scale), thick)
     vertical = _segments(ink.T, int(15 * scale), thick)
     return horizontal, vertical
+
+
+def erase(image, horizontal: list[Rule], vertical: list[Rule], scale: float):
+    """Paint paper over thin rules. Solid blocks only lose a hairline."""
+    from PIL import ImageDraw
+
+    image = image.copy()
+    draw = ImageDraw.Draw(image)
+    half = max(1, round(0.6 * scale))
+    for y, a, b in horizontal:
+        draw.rectangle((a - half, y - half, b + half, y + half), fill=255)
+    for x, a, b in vertical:
+        draw.rectangle((x - half, a - half, x + half, b + half), fill=255)
+    return image
 
 
 def read_scan(page, ocr: str | Reader = "auto", dpi: int = 200) -> tuple[Layout, float]:
@@ -228,6 +266,8 @@ def read_scan(page, ocr: str | Reader = "auto", dpi: int = 200) -> tuple[Layout,
         image = image.rotate(angle, resample=Image.Resampling.BICUBIC, fillcolor=255)
     sx, sy = image.width / (x1 - x0), image.height / (bottom - top)
     horizontal, vertical = find_rules(np.asarray(image), (sx + sy) / 2)
+    # Ruling lines are often read as letters, so erase them first.
+    image = erase(image, horizontal, vertical, (sx + sy) / 2)
     words = []
     for (left, up, right, down), text, score in read(image):
         text = " ".join(text.split())
