@@ -7,7 +7,7 @@ from .join import stitch
 from .review import to_html
 from .reload import from_dict
 
-__version__ = "0.2.1"
+__version__ = "0.3.0"
 __all__ = [
     "Box",
     "Cell",

@@ -63,6 +63,10 @@ def _load(item: dict) -> Table:
         original = d.get("original_text")
         if original is not None and not isinstance(original, str):
             raise TypeError("Original cell text must be a string.")
+        confidence = d.get("confidence")
+        if confidence is not None:
+            if type(confidence) not in (int, float) or not 0 <= confidence <= 1:
+                raise ValueError("Cell confidence must be between 0 and 1.")
         cells.append(
             Cell(
                 _integer(d["row"]),
@@ -73,6 +77,7 @@ def _load(item: dict) -> Table:
                 _box(d["bbox"]),
                 *origin,
                 original,
+                confidence,
             )
         )
     if not cells:

@@ -6,6 +6,8 @@ from dataclasses import asdict, dataclass
 from math import isfinite
 from typing import Iterable, Iterator
 
+from .totals import total_mismatches
+
 Box = tuple[float, float, float, float]
 MAX_SLOTS = 1_000_000
 
@@ -25,6 +27,7 @@ class Cell:
     page: int = 1
     source_table: int = 1
     original_text: str | None = None
+    confidence: float | None = None
 
     @property
     def merged(self) -> bool:
@@ -100,18 +103,24 @@ class Table:
             flags.append("single_row_or_column")
         if any("\ufffd" in c.text or "(cid:" in c.text for c in self.cells):
             flags.append("check_text_encoding")
-        return dict(
+        result = dict(
             merged=sum(c.merged for c in self.cells),
             blank=sum(not c.text.strip() for c in self.cells),
             gaps=slots - covered,
             warnings=flags,
         )
+        # Informational. Shares, averages and rounded figures need not add up.
+        mismatches = total_mismatches(self) if covered == slots else []
+        if mismatches:
+            result["total_mismatches"] = mismatches
+        return result
 
     def as_dict(self) -> dict:
         data = asdict(self)
         for cell in data["cells"]:
-            if cell["original_text"] is None:
-                del cell["original_text"]
+            for key in ("original_text", "confidence"):
+                if cell[key] is None:
+                    del cell[key]
         return {**data, "bbox": self.bbox, "audit": self.audit()}
 
 
