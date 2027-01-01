@@ -137,7 +137,7 @@ The review page marks cells below 85% with an orange edge, and **Next to check**
 
 ### Accuracy
 
-On 40 public government PDFs from the ICDAR 2013 table competition, kept out of tuning, the engine scores an F1 of 0.854. pdfplumber scores 0.521 and Camelot 0.558 with default settings. Docling, which uses a trained model, is more accurate at 0.956 but took 123 times as long. On scanned copies of the same files RowKite scores 0.801, and Docling scores 0.923. See the [full results and limits](https://github.com/Yaiphaba189/RowKite/blob/main/benchmarks/README.md).
+On 40 public government PDFs from the ICDAR 2013 table competition, kept out of tuning, the engine scores an F1 of 0.874, or 0.906 with `--model`. pdfplumber scores 0.521 and Camelot 0.558 with default settings. Docling is more accurate at 0.956 but took about 10 times as long as RowKite with `--model`. On scanned copies of the same files RowKite scores 0.801, or 0.840 with `--model`, and Docling scores 0.923. See the [full results and limits](https://github.com/Yaiphaba189/RowKite/blob/main/benchmarks/README.md).
 
 ### Failure modes
 
