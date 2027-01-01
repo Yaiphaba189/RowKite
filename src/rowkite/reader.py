@@ -8,7 +8,10 @@ from typing import Any, BinaryIO, Callable, Iterable, Iterator
 import pdfplumber
 from pdfplumber.table import Table as RawTable, TableSettings
 
+from .engine import find_tables
+from .layout import read_layout
 from .model import Box, GeometryError, Table, from_cells
+from .scan import Reader, is_scan, read_scan, reader, unrotate
 
 
 def from_pdfplumber(
@@ -40,6 +43,16 @@ def from_pdfplumber(
     )
 
 
+def _rowkite(page, ocr, dpi) -> list[Table]:
+    if ocr is None or not is_scan(page):
+        return find_tables(read_layout(page))
+    layout, angle = read_scan(page, ocr, dpi)
+    return [
+        unrotate(table, angle, page.bbox)
+        for table in find_tables(layout, "rowkite/ocr")
+    ]
+
+
 def iter_tables(
     source: str | Path | BinaryIO,
     *,
@@ -51,22 +64,41 @@ def iter_tables(
     crop: Box | None = None,
     dedupe: bool = False,
     on_error: Callable[[int, int, GeometryError], None] | None = None,
+    ocr: str | Reader | None = None,
+    ocr_dpi: int = 200,
 ) -> Iterator[Table]:
     """Read in document order. Page numbers start at 1. Crop is in PDF points.
 
     A table whose cells do not form a grid raises GeometryError. Pass on_error to
     receive (page, table number, error) instead and continue with the other tables.
+
+    The rowkite strategy uses RowKite's own engine, which cannot produce overlapping
+    cells. With ocr, its scanned pages are read by "rapidocr", "tesseract", "auto" or a
+    function that returns (pixel box, text, confidence) for each word of an image.
     """
     selected = sorted(set(pages)) if pages is not None else None
     if selected is not None and (not selected or selected[0] < 1):
         raise ValueError("Select at least one page, starting at 1.")
-    if strategy not in {"auto", "lines", "lines_strict", "text"}:
+    if strategy not in {"auto", "lines", "lines_strict", "text", "rowkite"}:
         raise ValueError(f"Unknown strategy: {strategy}")
+    if strategy == "rowkite" and (settings or tolerance):
+        raise ValueError("Settings and tolerance apply to pdfplumber strategies only.")
+    if ocr is not None:
+        if strategy != "rowkite":
+            raise ValueError("OCR needs the rowkite strategy.")
+        if not 72 <= ocr_dpi <= 600:
+            raise ValueError("Use an OCR resolution between 72 and 600 DPI.")
+        ocr = reader(ocr)
     if strategy == "auto" and any(
         k in (settings or {}) for k in ("vertical_strategy", "horizontal_strategy")
     ):
         raise ValueError("Use explicit strategies or auto detection, not both.")
-    modes = ["lines", "lines_strict", "text"] if strategy == "auto" else [strategy]
+    if strategy == "rowkite":
+        modes = []
+    else:
+        modes = (
+            ["lines", "lines_strict", "text"] if strategy == "auto" else [strategy]
+        )
     configs = []
     for mode in modes:
         opts = TableSettings.resolve(
@@ -86,6 +118,9 @@ def iter_tables(
                     page = page.crop(crop)
                 if dedupe:
                     page = page.dedupe_chars()
+                if strategy == "rowkite":
+                    yield from _rowkite(page, ocr, ocr_dpi)
+                    continue
                 fallback = []
                 failures = []
                 for options, label in configs:

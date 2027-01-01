@@ -1,5 +1,14 @@
 # Changes
 
+## 0.3.0
+
+- Add RowKite's own table engine as `--strategy rowkite`, for ruled and borderless tables. The default strategy is unchanged.
+- Read scanned pages with `--ocr`, using RapidOCR from the new `ocr` extra or an installed Tesseract.
+- Add a confidence to each cell found by the engine, and a **Next to check** button to the review page.
+- Report final totals that do not match the figures above them.
+- Add a reproducible benchmark on the ICDAR 2013 tables.
+- JSON stays on schema 2. `confidence` and `total_mismatches` are new optional keys.
+
 ## 0.2.1
 
 - Give exported files the usual permissions. They were readable only by their owner.

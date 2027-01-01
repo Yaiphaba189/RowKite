@@ -1,0 +1,50 @@
+name: Benchmark
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        split: [eu, us]
+        run:
+          - { name: rowkite, tool: rowkite, install: "" }
+          - { name: pdfplumber, tool: pdfplumber, install: "" }
+          - { name: camelot-lattice, tool: camelot-lattice, install: "camelot-py[base]" }
+          - { name: camelot-stream, tool: camelot-stream, install: "camelot-py[base]" }
+          - { name: docling, tool: docling, install: "docling --extra-index-url https://download.pytorch.org/whl/cpu" }
+          - { name: rowkite-scan, tool: rowkite, install: ".[ocr]", scan: --scan }
+          - { name: tesseract-scan, tool: rowkite-tesseract, install: "", scan: --scan }
+          - { name: docling-scan, tool: docling, install: "docling rapidocr onnxruntime --extra-index-url https://download.pytorch.org/whl/cpu", scan: --scan }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: tabulapdf/tabula-java
+          ref: 2cdf3b4fd3f7e921dca8cc6814cdd9316be40f0f
+          path: icdar
+          sparse-checkout: src/test/resources/technology/tabula/icdar2013-dataset
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q . reportlab numpy ${{ matrix.run.install }}
+      - if: matrix.run.tool == 'rowkite-tesseract'
+        run: sudo apt-get update -q && sudo apt-get install -yq tesseract-ocr
+      - run: >
+          python benchmarks/run.py icdar/src/test/resources/technology/tabula/icdar2013-dataset
+          --tool ${{ matrix.run.tool }} --split ${{ matrix.split }} ${{ matrix.run.scan }}
+          -o ${{ matrix.run.name }}-${{ matrix.split }}.json
+      - run: python -m pip freeze | grep -iE '^(rowkite|pdfplumber|camelot|docling|rapidocr|onnxruntime|torch)' | tee versions.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.run.name }}-${{ matrix.split }}
+          path: |
+            *.json
+            versions.txt

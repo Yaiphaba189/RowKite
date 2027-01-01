@@ -25,7 +25,9 @@ from . import (
     to_markdown,
     to_xlsx,
 )
+from .scan import ENGINES
 
+STRATEGIES = ("lines", "lines_strict", "auto", "text", "rowkite")
 FORMATS = ("json", "jsonl", "csv", "md", "html", "xlsx", "summary")
 
 
@@ -81,7 +83,21 @@ def parser():
     g = cmd.add_argument_group("detection")
     g.add_argument("--pages", type=pages, help="one-based list, e.g. 1,3-5")
     g.add_argument("--crop", type=rectangle, help="left,top,right,bottom in PDF points")
-    g.add_argument("--strategy", choices=["lines", "lines_strict", "auto", "text"])
+    g.add_argument(
+        "--strategy",
+        choices=STRATEGIES,
+        help="rowkite is the built-in engine, the others use pdfplumber",
+    )
+    g.add_argument(
+        "--ocr",
+        nargs="?",
+        const="auto",
+        choices=ENGINES,
+        help="read scanned pages with the rowkite strategy (default engine: auto)",
+    )
+    g.add_argument(
+        "--ocr-dpi", type=int, metavar="N", help="scan resolution (default 200)"
+    )
     g.add_argument("--dedupe", action="store_true", help="remove duplicate text layers")
     g.add_argument(
         "--tolerance", type=float, default=0.0, help="align edges within N points"
@@ -171,6 +187,11 @@ def summary(t):
     for c in t.cells:
         if c.merged:
             line += f"  R{c.row+1}C{c.col+1}   {c.rowspan} × {c.colspan}   {c.text[:60]!r}  (p{c.page})\n"
+    doubtful = sum(c.confidence is not None and c.confidence < 0.85 for c in t.cells)
+    if doubtful:
+        line += f"  ? {doubtful} cell(s) to check\n"
+    for m in audit.get("total_mismatches", []):
+        line += f"  ? R{m['row']+1}C{m['col']+1} says {m['found']:g}, rows add up to {m['expected']:g}\n"
     for flag in audit["warnings"]:
         line += "  ! " + flag + "\n"
     return line
@@ -226,11 +247,13 @@ def selected_tables(args, source, password):
             source,
             pages=args.pages,
             settings=settings,
-            strategy=args.strategy or "lines",
+            strategy=args.strategy or ("rowkite" if args.ocr else "lines"),
             crop=args.crop,
             dedupe=args.dedupe,
             tolerance=args.tolerance,
             password=password,
+            ocr=args.ocr,
+            ocr_dpi=args.ocr_dpi or 200,
             on_error=report_skipped if args.skip_errors else None,
         )
     if args.join:
@@ -309,6 +332,12 @@ def main(argv: list[str] | None = None) -> int:
         cmd.error("--no-images needs HTML. --source-index needs Excel.")
     if args.table and args.join:
         cmd.error("Choose either --table or --join.")
+    if args.ocr and args.strategy not in (None, "rowkite"):
+        cmd.error("--ocr needs --strategy rowkite.")
+    if args.ocr_dpi is not None and not (args.ocr and 72 <= args.ocr_dpi <= 600):
+        cmd.error("--ocr-dpi needs --ocr and a value between 72 and 600.")
+    if args.strategy == "rowkite" and (args.settings or args.tolerance):
+        cmd.error("--settings and --tolerance apply to pdfplumber strategies.")
     if args.skip_errors and (args.join or args.strict):
         cmd.error("--skip-errors cannot be combined with --join or --strict.")
     if args.header_rows is not None and not args.join:
@@ -330,6 +359,7 @@ def main(argv: list[str] | None = None) -> int:
             args.settings,
             args.password_prompt,
             args.skip_errors,
+            args.ocr,
         )
     ):
         cmd.error("PDF detection options do not apply to --reviewed.")
@@ -353,7 +383,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except NoTables:
         print(
-            "No tables detected. Try --strategy auto. Image-only scans need OCR.",
+            "No tables detected. Try --strategy rowkite, or --ocr for scans.",
             file=sys.stderr,
         )
         return 1

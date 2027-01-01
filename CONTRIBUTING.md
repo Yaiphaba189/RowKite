@@ -23,6 +23,9 @@ rowkite --demo --join --header-rows 2 -o examples/sample.json --force
 | --- | --- |
 | model.py | Cell ownership, edges and diagnostics |
 | reader.py | Per-page detection and pdfplumber integration |
+| layout.py and engine.py | Words, rules and RowKite's own table detection |
+| scan.py | Skew, line detection and OCR engines |
+| totals.py | Checks that columns add up |
 | join.py | Header and column matching |
 | review.py and review.html | Source images, keyboard navigation and corrections |
 | reload.py | Import reviewed records |
@@ -35,4 +38,4 @@ For a pull request, explain the user problem and include a small before-and-afte
 
 ## Comparing extractors
 
-For accuracy claims, publish the documents, ground truth, tool versions, settings and hardware. Include ruled, borderless, mixed and multi-page layouts. Count missed tables as well as incorrect detections. Report exact cell text, row and column spans, retained source positions, and repeated-header errors separately. Measure extraction time independently from HTML rendering and manual corrections. The included two-page example is a demonstration and cannot establish comparative accuracy.
+For accuracy claims, publish the documents, ground truth, tool versions, settings and hardware. Include ruled, borderless, mixed and multi-page layouts. Count missed tables as well as incorrect detections. Report exact cell text, row and column spans, retained source positions, and repeated-header errors separately. Measure extraction time independently from HTML rendering and manual corrections. `benchmarks/README.md` explains how to repeat the published scores. Tune on the `eu` files only and keep `us` unseen. The included two-page example is a demonstration and cannot establish comparative accuracy.
