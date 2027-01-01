@@ -1,3 +1,4 @@
 include CONTRIBUTING.md CHANGELOG.md
 recursive-include tests *.py
+recursive-include benchmarks *.py *.md
 recursive-include examples *.py *.html *.json *.svg

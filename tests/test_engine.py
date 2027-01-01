@@ -146,7 +146,7 @@ def test_narrow_marks_keep_a_valid_span():
         assert all(c.colspan > 0 and c.rowspan > 0 for c in table.cells)
 
 
-@pytest.mark.parametrize("seed", range(40))
+@pytest.mark.parametrize("seed", [*range(40), 167, 826, 1081])
 def test_random_layouts_always_give_complete_grids(seed):
     import random
 

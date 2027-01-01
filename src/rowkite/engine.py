@@ -353,6 +353,10 @@ def _join_shaded(grid: Grid, shaded: Sequence[float]) -> Grid:
         lower = {c: (w, i) for i, (r, c, h, w) in enumerate(grid.cells) if r == k and h == 1}
         soft = any(abs(grid.ys[k] - y) <= JOIN for y in shaded)
         same = {c: v[0] for c, v in upper.items()} == {c: v[0] for c, v in lower.items()}
+        # Cells that start or end here on one side only would collide after a join.
+        same = same and not any(
+            h > 1 and k in (r, r + h) for r, _, h, _ in grid.cells
+        )
         above = {c: _flat(grid.words.get(i, [])) for c, (_, i) in upper.items()}
         below = {c: _flat(grid.words.get(i, [])) for c, (_, i) in lower.items()}
         started = started or any(is_number(t) for t in above.values() if t)

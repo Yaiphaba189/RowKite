@@ -11,7 +11,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Yaiphaba189" }]
-keywords = ["pdf", "table-extraction", "provenance", "pdfplumber", "excel"]
+keywords = ["pdf", "table-extraction", "provenance", "pdfplumber", "excel", "ocr", "scanned-pdf"]
 dependencies = ["pdfplumber>=0.11.7,<0.12"]
 
 [project.optional-dependencies]

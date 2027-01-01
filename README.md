@@ -2,7 +2,7 @@
 
 # RowKite
 
-**Extract PDF tables, inspect the evidence, and keep a record of corrections.** RowKite is a local Python library and CLI for selectable-text PDFs. It uses [pdfplumber](https://github.com/jsvine/pdfplumber) for detection. Every cell carries its source page, table number, bounding box, row span and column span.
+**Extract PDF tables, inspect the evidence, and keep a record of corrections.** RowKite is a local Python library and CLI for PDF tables. It reads ruled and borderless tables with its own engine, reads scans with optional OCR, and can also use [pdfplumber](https://github.com/jsvine/pdfplumber)'s detection. Every cell carries its source page, table number, bounding box, row span and column span.
 
 [Sample PDF](https://github.com/Yaiphaba189/RowKite/blob/main/src/rowkite/demo.pdf) · [Sample JSON](https://github.com/Yaiphaba189/RowKite/blob/main/examples/sample.json) · [Downloadable HTML review](https://github.com/Yaiphaba189/RowKite/blob/main/examples/review.html) · [Python example](https://github.com/Yaiphaba189/RowKite/blob/main/examples/inspect_spans.py) · [Contributing](https://github.com/Yaiphaba189/RowKite/blob/main/CONTRIBUTING.md)
 
@@ -30,6 +30,12 @@ The source index has a filter for edited cells, the old and new values, and PDF 
 ## CLI recipes
 
 ```sh
+# Use RowKite's own engine for ruled and borderless tables
+rowkite report.pdf --strategy rowkite -o review.html
+
+# Read scanned pages too (pip install "rowkite[ocr]")
+rowkite scan.pdf --ocr -o review.html
+
 # Inspect the structure first
 rowkite report.pdf --pages 1,3-5 -f summary
 
@@ -52,6 +58,9 @@ rowkite report.pdf --table 1 -f md
 | Option | Behavior |
 | --- | --- |
 | `--strategy` | `lines` is the default. `lines_strict` ignores rectangles. `text` infers boundaries from words. `auto` tries these in order and keeps the first page result without invalid geometry containing a grid with at least two rows, two columns and some text. If none qualifies, it returns the first nonempty detection. |
+| `--strategy rowkite` | RowKite's engine. Cells cannot overlap, wrapped headers stay together, and every cell gets a confidence for review. Settings and tolerance do not apply. |
+| `--ocr [ENGINE]` | Read image-only pages with the rowkite strategy. `auto` prefers RapidOCR, then a `tesseract` command. Pages with selectable text are not sent to OCR. |
+| `--ocr-dpi N` | Resolution for scans. The default is 200. |
 | `--settings FILE` | Read a JSON object of [pdfplumber settings](https://github.com/jsvine/pdfplumber#table-extraction-settings). Explicit axis settings override the chosen strategy and cannot be combined with auto. |
 | `--tolerance 0.5` | Align edges after detection, in points. The default is zero. A tolerance that collapses a cell raises an error. |
 | `--skip-errors` | Report tables with overlapping or collapsed cells on stderr and export the rest. Skipped tables do not count toward `--table N`. |
@@ -103,13 +112,30 @@ print(list(table.rows(fill=True)))  # [['Movement', 'Movement'], ['Received', ''
 - `from_dict(item)` loads one table entry from `document["tables"]`. JSON Lines uses a single `table` key per record. Downloaded review JSON excludes the images.
 - The HTML file embeds the detected table crops and all extracted text locally. Treat it as a copy of that data. Reopening reviewed JSON retains coordinates without embedding the original PDF.
 
+### Engine, scans and confidence
+
+The engine cuts a ruled table into small slots and joins slots that have no line between them, so each position has one owner. Borderless tables come from gaps that line up across text rows. Shading counts as weaker evidence than a drawn line.
+
+With `--ocr`, RowKite straightens each scanned page, finds its lines, and runs OCR on your computer. The same engine then builds the table. In Python, pass `ocr="auto"` or your own function.
+
+```python
+tables = list(iter_tables("scan.pdf", strategy="rowkite", ocr="auto"))
+doubtful = [c for t in tables for c in t.cells if c.confidence < 0.85]
+```
+
+The review page marks cells below 85% with an orange edge, and **Next to check** opens them from the least certain. Confidence is a rule of thumb, not a probability, and it misses many errors. If the last row is a total that the figures above do not add up to, `audit()` lists it under `total_mismatches`.
+
+### Accuracy
+
+BENCH_PLACEHOLDER
+
 ### Failure modes
 
 `stitch` expects one table per consecutive page with identical header text after whitespace normalization, matching header spans and compatible column edges. Positions are normalized to table width with a default tolerance of 1.5%. A header that crosses into the body is rejected. Identical headings can occur in unrelated tables, so joining is opt-in.
 
 `--strict` rejects missing grid positions, single-row or single-column tables, tables with no selectable text, and common encoding artifacts. Blank cells alone are valid. These are diagnostics, not a measure of accuracy. A missing line can look like a legitimate merge. Auto mode chooses one detection strategy per page. Check mixed layouts visually or crop each region separately.
 
-Scans need OCR first. Overlaps, collapsed cells and grids above one million positions raise `GeometryError`. Use `--skip-errors` or `iter_tables(..., on_error=callback)` to continue with the other tables. CSV and Markdown flatten spans and cannot distinguish all kinds of blanks. Markdown treats only the first row as the header. Excel stores values as literal strings, including leading zeros. CSV writes raw text that spreadsheet apps may interpret as formulas.
+Scans need `--ocr`. Handwriting, photos, faint print and pages turned sideways are not handled reliably. With the pdfplumber strategies, overlaps, collapsed cells and grids above one million positions raise `GeometryError`. Use `--skip-errors` or `iter_tables(..., on_error=callback)` to continue with the other tables. CSV and Markdown flatten spans and cannot distinguish all kinds of blanks. Markdown treats only the first row as the header. Excel stores values as literal strings, including leading zeros. CSV writes raw text that spreadsheet apps may interpret as formulas.
 
 ## Project
 
