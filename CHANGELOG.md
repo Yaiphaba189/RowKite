@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.0
+
+- Add `--model` and `model=True`, which use Microsoft's Table Transformer for tables without drawn lines. Install `rowkite[model]`. The model is downloaded once and runs on your computer.
+- Drop dot leaders, such as `Medicare . . . . 30%`, from the text found by the rowkite strategy.
+
 ## 0.3.0
 
 - Add RowKite's own table engine as `--strategy rowkite`, for ruled and borderless tables. The default strategy is unchanged.

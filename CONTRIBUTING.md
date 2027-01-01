@@ -25,6 +25,7 @@ rowkite --demo --join --header-rows 2 -o examples/sample.json --force
 | reader.py | Per-page detection and pdfplumber integration |
 | layout.py and engine.py | Words, rules and RowKite's own table detection |
 | scan.py | Skew, line detection and OCR engines |
+| recognize.py | Optional table model: download, inference and regions |
 | totals.py | Checks that columns add up |
 | join.py | Header and column matching |
 | review.py and review.html | Source images, keyboard navigation and corrections |

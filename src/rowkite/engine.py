@@ -865,7 +865,10 @@ def recognized_grid(region: Region, words: Sequence[Word]) -> Grid | None:
 
 
 def _combine(layout: Layout, grids: list[Grid]) -> list[Grid]:
-    """Drawn lines decide where there are any. The model decides everywhere else."""
+    """Drawn lines win unless the model's grid fits the words better.
+
+    Scans blur lines, and a missing line shows up as text cut by a border.
+    """
     kept: list[Grid] = []
     used: set[int] = set()
     for region in sorted(layout.regions or (), key=lambda r: -r.score):
@@ -876,10 +879,12 @@ def _combine(layout: Layout, grids: list[Grid]) -> list[Grid]:
         ]
         used.update(under)
         ruled = [grids[i] for i in under if grids[i].kind == "ruled"]
-        if under and len(ruled) == len(under) and all(g.score > 0.6 for g in ruled):
-            kept += ruled
-            continue
         grid = recognized_grid(region, layout.words) if region.score >= 0.9 else None
+        if under and len(ruled) == len(under):
+            fit = min(g.score for g in ruled)
+            if fit > 0.6 and (grid is None or grid.score <= fit):
+                kept += ruled
+                continue
         if grid is not None and _useful(grid):
             if all(_overlap(grid.bbox, k.bbox) < 0.2 for k in kept):
                 kept.append(grid)

@@ -59,6 +59,15 @@ def test_drawn_lines_win_over_the_model():
     assert table.sources[0].strategy == "rowkite/ruled"
 
 
+def test_model_wins_when_a_line_was_missed():
+    # The border between the last two columns is gone and another cuts the text.
+    h = [(y, 5.0, 200.0) for y in (5.0, 25.0, 45.0, 65.0)]
+    v = [(x, 5.0, 65.0) for x in (5.0, 20.0, 200.0)]
+    table, = find_tables(layout(horizontal=h, vertical=v, regions=[region()]))
+    assert table.sources[0].strategy == "rowkite/model"
+    assert table.ncols == 3
+
+
 def test_dot_leaders_are_dropped():
     line = words((10, [(10, "Medicare"), (60, "."), (70, "."), (80, "."), (100, "30%")]))
     assert [w.text for w in drop_leaders(line)] == ["Medicare", "30%"]
