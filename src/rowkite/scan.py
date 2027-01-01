@@ -17,6 +17,7 @@ from typing import Any, Callable, Iterable
 
 from .layout import Layout, Rule, Word
 from .model import Table, bounds
+from .recognize import regions
 
 # (left, top, right, bottom) in pixels, text, confidence from 0 to 1.
 OcrWord = tuple[tuple[float, float, float, float], str, float]
@@ -254,7 +255,9 @@ def erase(image, horizontal: list[Rule], vertical: list[Rule], scale: float):
     return image
 
 
-def read_scan(page, ocr: str | Reader = "auto", dpi: int = 200) -> tuple[Layout, float]:
+def read_scan(
+    page, ocr: str | Reader = "auto", dpi: int = 200, recognize=None
+) -> tuple[Layout, float]:
     """Build a layout from page pixels. Returns the applied rotation in degrees."""
     np = _numpy()
     from PIL import Image, ImageOps
@@ -268,6 +271,7 @@ def read_scan(page, ocr: str | Reader = "auto", dpi: int = 200) -> tuple[Layout,
         image = image.rotate(angle, resample=Image.Resampling.BICUBIC, fillcolor=255)
     sx, sy = image.width / (x1 - x0), image.height / (bottom - top)
     horizontal, vertical = find_rules(np.asarray(image), (sx + sy) / 2)
+    upright = image
     if read is _tesseract:
         # Tesseract reads ruling lines as letters. RapidOCR does better without this.
         image = erase(image, horizontal, vertical, (sx + sy) / 2)
@@ -296,6 +300,8 @@ def read_scan(page, ocr: str | Reader = "auto", dpi: int = 200) -> tuple[Layout,
         [(x0 + x / sx, top + a / sy, top + b / sy) for x, a, b in vertical],
         ocr=True,
     )
+    if recognize is not None:
+        layout.regions = regions(upright, layout, recognize)
     return layout, angle
 
 

@@ -11,6 +11,7 @@ from pdfplumber.table import Table as RawTable, TableSettings
 from .engine import find_tables
 from .layout import read_layout
 from .model import Box, GeometryError, Table, from_cells
+from .recognize import DPI, Recognizer, regions, table_transformer
 from .scan import Reader, is_scan, read_scan, reader, unrotate
 
 
@@ -43,10 +44,14 @@ def from_pdfplumber(
     )
 
 
-def _rowkite(page, ocr, dpi) -> list[Table]:
+def _rowkite(page, ocr, dpi, recognize) -> list[Table]:
     if ocr is None or not is_scan(page):
-        return find_tables(read_layout(page))
-    layout, angle = read_scan(page, ocr, dpi)
+        layout = read_layout(page)
+        if recognize is not None:
+            image = page.to_image(resolution=DPI).original
+            layout.regions = regions(image, layout, recognize)
+        return find_tables(layout)
+    layout, angle = read_scan(page, ocr, dpi, recognize)
     return [
         unrotate(table, angle, page.bbox)
         for table in find_tables(layout, "rowkite/ocr")
@@ -66,6 +71,7 @@ def iter_tables(
     on_error: Callable[[int, int, GeometryError], None] | None = None,
     ocr: str | Reader | None = None,
     ocr_dpi: int = 200,
+    model: bool | Recognizer = False,
 ) -> Iterator[Table]:
     """Read in document order. Page numbers start at 1. Crop is in PDF points.
 
@@ -75,6 +81,8 @@ def iter_tables(
     The rowkite strategy uses RowKite's own engine, which cannot produce overlapping
     cells. With ocr, its scanned pages are read by "rapidocr", "tesseract", "auto" or a
     function that returns (pixel box, text, confidence) for each word of an image.
+    With model=True, a table model also finds tables that have no drawn lines. It is
+    downloaded on first use and runs on this computer.
     """
     selected = sorted(set(pages)) if pages is not None else None
     if selected is not None and (not selected or selected[0] < 1):
@@ -89,6 +97,9 @@ def iter_tables(
         if not 72 <= ocr_dpi <= 600:
             raise ValueError("Use an OCR resolution between 72 and 600 DPI.")
         ocr = reader(ocr)
+    if model and strategy != "rowkite":
+        raise ValueError("The table model needs the rowkite strategy.")
+    recognize = (model if callable(model) else table_transformer()) if model else None
     if strategy == "auto" and any(
         k in (settings or {}) for k in ("vertical_strategy", "horizontal_strategy")
     ):
@@ -119,7 +130,7 @@ def iter_tables(
                 if dedupe:
                     page = page.dedupe_chars()
                 if strategy == "rowkite":
-                    yield from _rowkite(page, ocr, ocr_dpi)
+                    yield from _rowkite(page, ocr, ocr_dpi, recognize)
                     continue
                 fallback = []
                 failures = []

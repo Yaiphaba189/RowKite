@@ -98,6 +98,11 @@ def parser():
     g.add_argument(
         "--ocr-dpi", type=int, metavar="N", help="scan resolution (default 200)"
     )
+    g.add_argument(
+        "--model",
+        action="store_true",
+        help="also use a table model, downloaded once (230 MB), for borderless tables",
+    )
     g.add_argument("--dedupe", action="store_true", help="remove duplicate text layers")
     g.add_argument(
         "--tolerance", type=float, default=0.0, help="align edges within N points"
@@ -247,13 +252,14 @@ def selected_tables(args, source, password):
             source,
             pages=args.pages,
             settings=settings,
-            strategy=args.strategy or ("rowkite" if args.ocr else "lines"),
+            strategy=args.strategy or ("rowkite" if args.ocr or args.model else "lines"),
             crop=args.crop,
             dedupe=args.dedupe,
             tolerance=args.tolerance,
             password=password,
             ocr=args.ocr,
             ocr_dpi=args.ocr_dpi or 200,
+            model=args.model,
             on_error=report_skipped if args.skip_errors else None,
         )
     if args.join:
@@ -334,6 +340,8 @@ def main(argv: list[str] | None = None) -> int:
         cmd.error("Choose either --table or --join.")
     if args.ocr and args.strategy not in (None, "rowkite"):
         cmd.error("--ocr needs --strategy rowkite.")
+    if args.model and args.strategy not in (None, "rowkite"):
+        cmd.error("--model needs --strategy rowkite.")
     if args.ocr_dpi is not None and not (args.ocr and 72 <= args.ocr_dpi <= 600):
         cmd.error("--ocr-dpi needs --ocr and a value between 72 and 600.")
     if args.strategy == "rowkite" and (args.settings or args.tolerance):
@@ -360,6 +368,7 @@ def main(argv: list[str] | None = None) -> int:
             args.password_prompt,
             args.skip_errors,
             args.ocr,
+            args.model,
         )
     ):
         cmd.error("PDF detection options do not apply to --reviewed.")
