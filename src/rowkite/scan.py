@@ -60,6 +60,8 @@ def _rapidocr() -> Reader:
 
     def read(image):
         result = engine(np.asarray(image.convert("RGB"))[:, :, ::-1], return_word_box=True)
+        if not result.txts:
+            return
         for line in result.word_results or ():
             for text, score, box in line or ():
                 if box is not None and text.strip():
@@ -266,8 +268,9 @@ def read_scan(page, ocr: str | Reader = "auto", dpi: int = 200) -> tuple[Layout,
         image = image.rotate(angle, resample=Image.Resampling.BICUBIC, fillcolor=255)
     sx, sy = image.width / (x1 - x0), image.height / (bottom - top)
     horizontal, vertical = find_rules(np.asarray(image), (sx + sy) / 2)
-    # Ruling lines are often read as letters, so erase them first.
-    image = erase(image, horizontal, vertical, (sx + sy) / 2)
+    if read is _tesseract:
+        # Tesseract reads ruling lines as letters. RapidOCR does better without this.
+        image = erase(image, horizontal, vertical, (sx + sy) / 2)
     words = []
     for (left, up, right, down), text, score in read(image):
         text = " ".join(text.split())

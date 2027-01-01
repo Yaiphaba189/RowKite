@@ -110,3 +110,39 @@ def test_tesseract_output_is_parsed(monkeypatch):
     monkeypatch.setattr(scan.subprocess, "run", lambda *a, **k: Done)
     image = Image.new("L", (100, 100), 255)
     assert list(scan._tesseract(image)) == [((10, 20, 40, 32), "Mug", 0.915)]
+
+
+def test_rapidocr_adapter(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    box = [[10, 20], [40, 20], [40, 32], [10, 32]]
+    replies = [
+        # What RapidOCR returns for a page without text.
+        SimpleNamespace(txts=None, word_results=(("", 1.0, None),)),
+        SimpleNamespace(txts=("Mug",), word_results=((("Mug", 0.9, box),),)),
+    ]
+
+    class Engine:
+        def __init__(self, params):
+            pass
+
+        def __call__(self, image, return_word_box):
+            return replies.pop(0)
+
+    monkeypatch.setitem(sys.modules, "rapidocr", SimpleNamespace(RapidOCR=Engine))
+    scan._rapidocr.cache_clear()
+    read = scan._rapidocr()
+    image = Image.new("L", (100, 100), 255)
+    assert list(read(image)) == []
+    assert list(read(image)) == [((10, 20, 40, 32), "Mug", 0.9)]
+    scan._rapidocr.cache_clear()
+
+
+def test_erasing_keeps_text_beside_a_rule():
+    image = Image.new("L", (100, 100), 255)
+    image.paste(0, (0, 50, 100, 52))
+    image.paste(0, (20, 20, 30, 30))
+    pixels = np.asarray(scan.erase(image, [(51, 0, 100)], [], 2.8))
+    assert pixels[45:56].min() == 255
+    assert pixels[25, 25] == 0
