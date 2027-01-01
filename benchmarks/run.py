@@ -64,11 +64,13 @@ _converters = {}
 
 def docling(path, scan):
     from docling.datamodel.base_models import InputFormat
-    from docling.datamodel.pipeline_options import PdfPipelineOptions
+    from docling.datamodel.pipeline_options import PdfPipelineOptions, RapidOcrOptions
     from docling.document_converter import DocumentConverter, PdfFormatOption
 
     if scan not in _converters:
         options = PdfPipelineOptions(do_ocr=scan, do_table_structure=True)
+        if scan:  # The same OCR engine and runtime as RowKite.
+            options.ocr_options = RapidOcrOptions(backend="onnxruntime")
         _converters[scan] = DocumentConverter(
             format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
         )
@@ -76,10 +78,10 @@ def docling(path, scan):
     return [
         [
             (
-                c.start_row_offset_index,
-                c.start_col_offset_index,
-                c.end_row_offset_index - c.start_row_offset_index,
-                c.end_col_offset_index - c.start_col_offset_index,
+                c.start_row_offset_idx,
+                c.start_col_offset_idx,
+                c.end_row_offset_idx - c.start_row_offset_idx,
+                c.end_col_offset_idx - c.start_col_offset_idx,
                 c.text,
             )
             for c in t.data.table_cells

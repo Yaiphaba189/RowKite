@@ -187,7 +187,7 @@ def summary(t):
     for c in t.cells:
         if c.merged:
             line += f"  R{c.row+1}C{c.col+1}   {c.rowspan} × {c.colspan}   {c.text[:60]!r}  (p{c.page})\n"
-    doubtful = sum(c.confidence is not None and c.confidence < 0.75 for c in t.cells)
+    doubtful = sum(c.confidence is not None and c.confidence < 0.85 for c in t.cells)
     if doubtful:
         line += f"  ? {doubtful} cell(s) to check\n"
     for m in audit.get("total_mismatches", []):

@@ -24,7 +24,7 @@ jobs:
           - { name: docling, tool: docling, install: "docling --extra-index-url https://download.pytorch.org/whl/cpu" }
           - { name: rowkite-scan, tool: rowkite, install: ".[ocr]", scan: --scan }
           - { name: tesseract-scan, tool: rowkite-tesseract, install: "", scan: --scan }
-          - { name: docling-scan, tool: docling, install: "docling --extra-index-url https://download.pytorch.org/whl/cpu", scan: --scan }
+          - { name: docling-scan, tool: docling, install: "docling rapidocr onnxruntime --extra-index-url https://download.pytorch.org/whl/cpu", scan: --scan }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7

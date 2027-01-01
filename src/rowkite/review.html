@@ -95,7 +95,7 @@ function apply(){
   node.classList.toggle("edited","original_text" in active);
   dirty=true;statusLine();
 }
-const LOW=.75,seen=new Set();
+const LOW=.85,seen=new Set();
 const doubtful=c=>c.confidence!==undefined&&c.confidence<LOW&&!("original_text" in c);
 function queue(){
   return tables.flatMap((v,i)=>v.cells.filter(c=>doubtful(c)&&!seen.has(c)).map(c=>[i,c])).sort((a,b)=>a[1].confidence-b[1].confidence);
