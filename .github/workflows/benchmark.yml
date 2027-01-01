@@ -21,6 +21,8 @@ jobs:
           - { name: camelot-stream, tool: camelot-stream, install: "camelot-py[base]" }
           - { name: docling, tool: docling, install: "docling --extra-index-url https://download.pytorch.org/whl/cpu" }
           - { name: rowkite-scan, tool: rowkite, install: ".[ocr]", scan: --scan }
+          - { name: rowkite-model, tool: rowkite-model, install: ".[model]" }
+          - { name: rowkite-model-scan, tool: rowkite-model, install: ".[ocr,model]", scan: --scan }
           - { name: tesseract-scan, tool: rowkite-tesseract, install: "", scan: --scan }
           - { name: docling-scan, tool: docling, install: "docling rapidocr onnxruntime --extra-index-url https://download.pytorch.org/whl/cpu", scan: --scan }
     steps:

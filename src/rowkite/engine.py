@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 from statistics import median
 from typing import Sequence
 
-from .layout import Layout, Rule, Word
+from .layout import Layout, Region, Rule, Word
 from .model import MAX_SLOTS, Box, Cell, Source, Table
 from .totals import total_mismatches
 
@@ -738,6 +738,167 @@ def _wrapped(region, placed, layout, extent, size) -> list[list[int]]:
 # Choosing between readings
 
 
+# Dot leaders and recognized tables
+
+LEADER = re.compile(r"[.·_…]+")
+
+
+def drop_leaders(words: Sequence[Word]) -> list[Word]:
+    """Remove rows of dots that lead the eye to a number. They bridge columns."""
+
+    def size(text: str) -> int:
+        return len(text) + 2 * text.count("…")
+
+    kept = []
+    for line in text_lines(words):
+        i = 0
+        while i < len(line):
+            j = i
+            while j < len(line) and LEADER.fullmatch(line[j].text):
+                j += 1
+            if j > i and sum(size(w.text) for w in line[i:j]) >= 3:
+                i = j
+                continue
+            word = line[i]
+            text = re.sub(r"[.·_…]{4,}$", "", word.text)
+            if text and text != word.text:
+                share = len(text) / len(word.text)
+                word = replace(word, text=text, x1=word.x0 + share * (word.x1 - word.x0))
+            kept.append(word)
+            i += 1
+    return kept
+
+
+def _bands(found, axis: int) -> list[Box]:
+    """Rows or columns in order, without duplicates."""
+    kept: list[Box] = []
+    for score, box in sorted(found, reverse=True):
+        a0, a1 = box[axis], box[axis + 2]
+        if score > 0.5 and a1 > a0 and all(
+            min(a1, k[axis + 2]) - max(a0, k[axis])
+            < 0.5 * min(a1 - a0, k[axis + 2] - k[axis])
+            for k in kept
+        ):
+            kept.append(box)
+    return sorted(kept, key=lambda b: b[axis] + b[axis + 2])
+
+
+def _edges(bands, extents, low: float, high: float) -> list[float] | None:
+    """Put each border in the gap between the text of neighboring bands."""
+    inner = []
+    for n, ((_, a1), (b0, _)) in enumerate(zip(bands, bands[1:])):
+        left = [e for e, k in extents if k == n]
+        right = [e for e, k in extents if k == n + 1]
+        edge = (a1 + b0) / 2
+        if left and right:
+            end, start = max(e[1] for e in left), min(e[0] for e in right)
+            if end <= start:
+                edge = (end + start) / 2
+        inner.append(edge)
+    edges = [min([low, bands[0][0]]), *inner, max([high, bands[-1][1]])]
+    return edges if all(a < b for a, b in zip(edges, edges[1:])) else None
+
+
+def recognized_grid(region: Region, words: Sequence[Word]) -> Grid | None:
+    """Turn the rows, columns and merged areas named by a model into a grid."""
+    rows, columns = _bands(region.rows, 1), _bands(region.columns, 0)
+    if min(len(rows), len(columns)) < 2 or len(rows) * len(columns) > MAX_SLOTS:
+        return None
+    ry = [(b[1], b[3]) for b in rows]
+    cx = [(b[0], b[2]) for b in columns]
+    x0, top, x1, bottom = region.bbox
+    inside = [
+        w
+        for w in words
+        if x0 - 6 < (w.x0 + w.x1) / 2 < x1 + 6 and top - 4 < w.middle < bottom + 4
+    ]
+    if not inside:
+        return None
+
+    def nearest(bands, a, b):
+        return max(
+            range(len(bands)), key=lambda i: min(b, bands[i][1]) - max(a, bands[i][0])
+        )
+
+    slots = [(nearest(ry, w.top, w.bottom), nearest(cx, w.x0, w.x1)) for w in inside]
+    owner: dict[tuple[int, int], tuple[int, int, int, int]] = {}
+    for score, (a0, b0, a1, b1) in sorted(region.spans, reverse=True):
+        if score <= 0.5:
+            continue
+        cs = [i for i, (a, b) in enumerate(cx) if min(b, a1) - max(a, a0) > (b - a) / 2]
+        rs = [i for i, (a, b) in enumerate(ry) if min(b, b1) - max(a, b0) > (b - a) / 2]
+        area = [(r, c) for r in rs for c in cs]
+        if len(area) < 2 or any(slot in owner for slot in area):
+            continue
+        if rs[-1] - rs[0] + 1 != len(rs) or cs[-1] - cs[0] + 1 != len(cs):
+            continue
+        owner.update(dict.fromkeys(area, (rs[0], cs[0], len(rs), len(cs))))
+
+    # Merged text may cross a border, so it has no say in where the border goes.
+    plain = [(w, s) for w, s in zip(inside, slots) if s not in owner]
+    xs = _edges(
+        cx,
+        [((w.x0, w.x1), c) for w, (_, c) in plain],
+        min(w.x0 for w in inside),
+        max(w.x1 for w in inside),
+    )
+    ys = _edges(
+        ry,
+        [((w.top, w.bottom), r) for w, (r, _) in plain],
+        min(w.top for w in inside),
+        max(w.bottom for w in inside),
+    )
+    if xs is None or ys is None:
+        return None
+    cells = sorted(
+        {
+            owner.get((r, c), (r, c, 1, 1))
+            for r in range(len(ry))
+            for c in range(len(cx))
+        }
+    )
+    sure = [s for s, _ in (*region.rows, *region.columns) if s > 0.5]
+    content, cut = _assign(xs, ys, cells, inside)
+    grid = Grid(xs, ys, cells, content, "model", support=sum(sure) / len(sure))
+    grid.score = _score(grid, cut)
+    return grid
+
+
+def _combine(layout: Layout, grids: list[Grid]) -> list[Grid]:
+    """Drawn lines win unless the model's grid fits the words better.
+
+    Scans blur lines, and a missing line shows up as text cut by a border.
+    """
+    kept: list[Grid] = []
+    used: set[int] = set()
+    for region in sorted(layout.regions or (), key=lambda r: -r.score):
+        under = [
+            i
+            for i, g in enumerate(grids)
+            if i not in used and _overlap(region.bbox, g.bbox) > 0.3
+        ]
+        used.update(under)
+        ruled = [grids[i] for i in under if grids[i].kind == "ruled"]
+        grid = recognized_grid(region, layout.words) if region.score >= 0.9 else None
+        if under and len(ruled) == len(under):
+            fit = min(g.score for g in ruled)
+            if fit > 0.6 and (grid is None or grid.score <= fit):
+                kept += ruled
+                continue
+        if grid is not None and _useful(grid):
+            if all(_overlap(grid.bbox, k.bbox) < 0.2 for k in kept):
+                kept.append(grid)
+        else:
+            kept += [grids[i] for i in under]
+    # The model saw no table here. Trust lines, but not aligned text alone.
+    kept += [
+        g
+        for i, g in enumerate(grids)
+        if i not in used and g.kind == "ruled" and g.score > 0.6
+    ]
+    return kept
+
+
 def _score(grid: Grid, cut: int) -> float:
     """0 to 1. Penalizes cut text, unused columns and mostly blank grids."""
     rows, cols = len(grid.ys) - 1, len(grid.xs) - 1
@@ -778,6 +939,7 @@ def _overlap(a: Box, b: Box) -> float:
 
 
 def find_grids(layout: Layout) -> list[Grid]:
+    layout = replace(layout, words=drop_leaders(layout.words))
     ruled = [g for g in ruled_grids(layout) if _useful(g)]
     # Keep the outer table when a ruled box sits inside one of its cells.
     ruled.sort(key=lambda g: -len(g.cells))
@@ -792,6 +954,8 @@ def find_grids(layout: Layout) -> list[Grid]:
     for grid in borderless_grids(layout, rest):
         if _useful(grid) and all(_overlap(grid.bbox, k.bbox) < 0.2 for k in kept):
             kept.append(grid)
+    if layout.regions is not None:
+        kept = _combine(layout, kept)
     return sorted(kept, key=lambda g: (g.ys[0], g.xs[0]))
 
 
@@ -802,7 +966,7 @@ def _cell_text(words: list[Word]) -> str:
 def _confidence(grid: Grid, i: int, xs, words: list[Word]) -> float:
     """A rule of thumb for review order. It is not a probability."""
     value = min(1.0, 0.5 + 0.5 * grid.score)
-    if grid.kind == "aligned":
+    if grid.kind in ("aligned", "model"):
         value *= 0.75 + 0.2 * grid.support
     _, c, _, w = grid.cells[i]
     if grid.kind == "aligned" and w > 1:

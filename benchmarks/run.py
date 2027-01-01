@@ -29,6 +29,16 @@ def rowkite(path, scan):
     ]
 
 
+def rowkite_model(path, scan):
+    from rowkite import iter_tables
+
+    options = {"ocr": "rapidocr"} if scan else {}
+    return [
+        [(c.row, c.col, c.rowspan, c.colspan, c.text) for c in t.cells]
+        for t in iter_tables(path, strategy="rowkite", model=True, **options)
+    ]
+
+
 def rowkite_tesseract(path, scan):
     from rowkite import iter_tables
 
@@ -92,6 +102,7 @@ def docling(path, scan):
 
 TOOLS = {
     "rowkite": rowkite,
+    "rowkite-model": rowkite_model,
     "rowkite-tesseract": rowkite_tesseract,
     "pdfplumber": pdfplumber,
     "camelot-lattice": _camelot("lattice"),

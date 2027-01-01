@@ -32,6 +32,17 @@ class Word:
 
 
 @dataclass(slots=True)
+class Region:
+    """A table proposed by a recognition model, in page points."""
+
+    score: float
+    bbox: Box
+    rows: list[tuple[float, Box]]
+    columns: list[tuple[float, Box]]
+    spans: list[tuple[float, Box]] = field(default_factory=list)
+
+
+@dataclass(slots=True)
 class Layout:
     page: int
     bbox: Box
@@ -40,6 +51,7 @@ class Layout:
     vertical: list[Rule] = field(default_factory=list)
     shaded: list[float] = field(default_factory=list)  # Row edges from fills only.
     ocr: bool = False
+    regions: list[Region] | None = None  # None when no model was used.
 
 
 def _visible(obj: dict[str, Any], key: str) -> bool:

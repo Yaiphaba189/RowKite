@@ -33,6 +33,9 @@ The source index has a filter for edited cells, the old and new values, and PDF 
 # Use RowKite's own engine for ruled and borderless tables
 rowkite report.pdf --strategy rowkite -o review.html
 
+# Add a table model for tables without lines (pip install "rowkite[model]")
+rowkite report.pdf --model -o review.html
+
 # Read scanned pages too (pip install "rowkite[ocr]")
 rowkite scan.pdf --ocr -o review.html
 
@@ -59,6 +62,7 @@ rowkite report.pdf --table 1 -f md
 | --- | --- |
 | `--strategy` | `lines` is the default. `lines_strict` ignores rectangles. `text` infers boundaries from words. `auto` tries these in order and keeps the first page result without invalid geometry containing a grid with at least two rows, two columns and some text. If none qualifies, it returns the first nonempty detection. |
 | `--strategy rowkite` | RowKite's engine. Cells cannot overlap, wrapped headers stay together, and every cell gets a confidence for review. Settings and tolerance do not apply. |
+| `--model` | Also use a table model with the rowkite strategy. Best for borderless tables. Downloads 230 MB on first use. |
 | `--ocr [ENGINE]` | Read image-only pages with the rowkite strategy. `auto` prefers RapidOCR, then a `tesseract` command. Pages with selectable text are not sent to OCR. |
 | `--ocr-dpi N` | Resolution for scans. The default is 200. |
 | `--settings FILE` | Read a JSON object of [pdfplumber settings](https://github.com/jsvine/pdfplumber#table-extraction-settings). Explicit axis settings override the chosen strategy and cannot be combined with auto. |
@@ -123,11 +127,17 @@ tables = list(iter_tables("scan.pdf", strategy="rowkite", ocr="auto"))
 doubtful = [c for t in tables for c in t.cells if c.confidence < 0.85]
 ```
 
+With `--model`, Microsoft's [Table Transformer](https://github.com/microsoft/table-transformer) says where tables, rows, columns and merged areas are. The engine still builds every cell, and the text still comes from the PDF or OCR, so the model cannot invent a value or make cells overlap. It can still place text in the wrong row or column. In Python, pass `model=True`.
+
+The model is an [ONNX conversion](https://huggingface.co/Xenova/table-transformer-structure-recognition-v1.1-all) pinned to one version. RowKite downloads it from Hugging Face once, checks its hash and keeps it in `~/.cache/rowkite`, or in the folder named by `ROWKITE_MODELS`. Your PDF is never uploaded. Without `--model`, nothing is downloaded.
+
+Rows of dots that lead to a number are dropped from the text.
+
 The review page marks cells below 85% with an orange edge, and **Next to check** opens them from the least certain. Confidence is a rule of thumb, not a probability, and it misses many errors. If the last row is a total that the figures above do not add up to, `audit()` lists it under `total_mismatches`.
 
 ### Accuracy
 
-On 40 public government PDFs from the ICDAR 2013 table competition, kept out of tuning, the engine scores an F1 of 0.854. pdfplumber scores 0.521 and Camelot 0.558 with default settings. Docling, which uses a trained model, is more accurate at 0.956 but took 123 times as long. On scanned copies of the same files RowKite scores 0.801, and Docling scores 0.923. See the [full results and limits](https://github.com/Yaiphaba189/RowKite/blob/main/benchmarks/README.md).
+On 40 public government PDFs from the ICDAR 2013 table competition, kept out of tuning, the engine scores an F1 of 0.874, or 0.906 with `--model`. pdfplumber scores 0.521 and Camelot 0.558 with default settings. Docling is more accurate at 0.956 but took about 10 times as long as RowKite with `--model`. On scanned copies of the same files RowKite scores 0.801, or 0.840 with `--model`, and Docling scores 0.923. See the [full results and limits](https://github.com/Yaiphaba189/RowKite/blob/main/benchmarks/README.md).
 
 ### Failure modes
 
